@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
@@ -201,18 +202,22 @@ public class CardHolderContainer extends AbstractContainerMenu {
 
     public void clearCards(Player sender) {
         List<ItemStack> extraItems = new ArrayList<>();
-        for (int i = 0; i < SLOTS; i++) {
-            var stack = this.slots.get(i).getItem();
-            var item = stack.getItem();
+        for (Slot slot : this.slots) {
+            ItemStack stack = slot.getItem();
+            Item item = stack.getItem();
             if (item instanceof BaseFilter) {
                 stack.setTag(new CompoundTag());
             } else if (item instanceof BaseCard card) {
                 List<ItemStack> cardItems = card.getContainerItems(stack);
-                for (var innerItem : cardItems) {
+                for (ItemStack innerItem : cardItems) {
                     if (!innerItem.isEmpty()) {
                         // x cards each with y filters
                         // so turn it into x*y filters
                         innerItem.setCount(stack.getCount() * innerItem.getCount());
+                        if (innerItem.getItem() instanceof BaseFilter) {
+                            // clear out inner filter data too
+                            innerItem.setTag(new CompoundTag());
+                        }
                         extraItems.add(innerItem);
                     }
                 }
@@ -222,12 +227,12 @@ public class CardHolderContainer extends AbstractContainerMenu {
 
         // bunch up equal cards
         for (int i = SLOTS - 1; i >= 0; i--) {
-            var stack = this.slots.get(i).getItem();
-            var item = stack.getItem();
+            ItemStack stack = this.slots.get(i).getItem();
+            Item item = stack.getItem();
             if (item instanceof BaseFilter || item instanceof BaseCard) {
                 for (int j = 0; j < i; j++) {
-                    var otherSlot = this.slots.get(j);
-                    var otherStack = otherSlot.getItem();
+                    Slot otherSlot = this.slots.get(j);
+                    ItemStack otherStack = otherSlot.getItem();
                     if (ItemStack.isSameItemSameTags(stack, otherStack)) {
                         otherSlot.safeInsert(stack);
                         if (stack.isEmpty()) break;
@@ -236,8 +241,8 @@ public class CardHolderContainer extends AbstractContainerMenu {
             }
         }
 
-        for (var stack : extraItems) {
-            for (var slot : slots) {
+        for (ItemStack stack : extraItems) {
+            for (Slot slot : this.slots) {
                 slot.safeInsert(stack);
                 if (stack.isEmpty()) break;
             }
