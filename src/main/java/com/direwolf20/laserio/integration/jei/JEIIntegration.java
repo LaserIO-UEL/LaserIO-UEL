@@ -39,7 +39,10 @@ public class JEIIntegration implements IModPlugin {
     }
 
     private void addHiddenRecipe(List<CraftingRecipe> hiddenRecipes, RecipeManager recipeManager, RegistryObject<Item> itemRegistry) {
-        hiddenRecipes.add((CraftingRecipe) recipeManager.byKey(itemRegistry.getId().withSuffix("_nbtclear")).get());
+        recipeManager.byKey(itemRegistry.getId().withSuffix("_nbtclear"))
+                .filter(CraftingRecipe.class::isInstance)
+                .map(CraftingRecipe.class::cast)
+                .ifPresent(hiddenRecipes::add);
     }
 
     @Override
